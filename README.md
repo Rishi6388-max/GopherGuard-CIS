@@ -181,6 +181,14 @@ The script automatically:
    sudo systemctl enable --now gopherguard-agent
    ```
 
+### Option C: Vercel Deployment
+
+GopherGuard includes native Vercel Serverless Function routing configured via `vercel.json` and `api/index.ts`:
+
+1. Import or connect your repository to Vercel.
+2. In the Vercel Project Settings, add `GEMINI_API_KEY` under **Environment Variables** (for AI Bash Remediation).
+3. Deploy! Vercel automatically routes `/api/*` endpoint requests to `api/index.ts` serverless function and serves static frontend assets.
+
 ---
 
 ## 💻 Local Development Setup

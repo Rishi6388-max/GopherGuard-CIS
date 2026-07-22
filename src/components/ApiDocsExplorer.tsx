@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Code2, Copy, Check, Play, Server, Code, Send } from 'lucide-react';
+import { safeFetchJson } from '../utils/safeFetch';
 
 export const ApiDocsExplorer: React.FC = () => {
   const [activeEndpoint, setActiveEndpoint] = useState<string>('ingest');
@@ -85,13 +86,17 @@ export const ApiDocsExplorer: React.FC = () => {
   const testEndpoint = async () => {
     setLoading(true);
     setApiResponse(null);
+
     try {
       if (currentEp.method === 'GET') {
-        const res = await fetch(currentEp.path);
-        const data = await res.json();
-        setApiResponse(JSON.stringify(data, null, 2));
+        const { data, error, status } = await safeFetchJson<any>(currentEp.path);
+        if (data) {
+          setApiResponse(JSON.stringify(data, null, 2));
+        } else {
+          setApiResponse(JSON.stringify({ status, error: error || 'Non-JSON response' }, null, 2));
+        }
       } else {
-        const res = await fetch(currentEp.path, {
+        const { data, error, status } = await safeFetchJson<any>(currentEp.path, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -105,8 +110,11 @@ export const ApiDocsExplorer: React.FC = () => {
             cis_checks: [{ id: 'CIS-5.2.10', benchmark_ref: 'CIS', title: 'SSH Root Login', category: '5. SSH', level: '1', status: 'PASS', severity: 'HIGH', evidence: 'no', remediation: 'none' }]
           })
         });
-        const data = await res.json();
-        setApiResponse(JSON.stringify(data, null, 2));
+        if (data) {
+          setApiResponse(JSON.stringify(data, null, 2));
+        } else {
+          setApiResponse(JSON.stringify({ status, error: error || 'Non-JSON response' }, null, 2));
+        }
       }
     } catch (err: any) {
       setApiResponse(JSON.stringify({ error: err.message }, null, 2));

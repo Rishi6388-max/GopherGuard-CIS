@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Host, CISCheckResult } from './types';
+import { INITIAL_HOSTS } from './data/defaultHosts';
+import { safeFetchJson } from './utils/safeFetch';
 import { Navbar } from './components/Navbar';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { HostsList } from './components/HostsList';
@@ -21,23 +23,28 @@ export default function App() {
   const [isDeployOpen, setIsDeployOpen] = useState<boolean>(false);
   const [simulatorHostname, setSimulatorHostname] = useState<string | undefined>(undefined);
 
-  // Fetch full host details
+  // Fetch full host details with fallback to INITIAL_HOSTS
   const fetchHosts = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/hosts');
-      const summaries = await res.json();
+      const { data: summaries, error } = await safeFetchJson<any[]>('/api/hosts');
 
-      // Fetch details for each host to get full package and CIS arrays
-      const fullHostsPromises = summaries.map(async (s: any) => {
-        const detailRes = await fetch(`/api/hosts/${s.id}`);
-        return detailRes.json();
-      });
+      if (summaries && Array.isArray(summaries) && summaries.length > 0) {
+        // Fetch details for each host to get full package and CIS arrays
+        const fullHostsPromises = summaries.map(async (s: any) => {
+          const { data: detailData } = await safeFetchJson<Host>(`/api/hosts/${s.id}`);
+          return detailData || INITIAL_HOSTS.find(h => h.id === s.id) || s;
+        });
 
-      const fullHosts = await Promise.all(fullHostsPromises);
-      setHosts(fullHosts);
+        const fullHosts = await Promise.all(fullHostsPromises);
+        setHosts(fullHosts.filter(Boolean));
+      } else {
+        // Fallback to default in-memory hosts if API server is un-routed or returns error
+        setHosts((prev) => (prev.length > 0 ? prev : INITIAL_HOSTS));
+      }
     } catch (err) {
       console.error('Failed to fetch hosts:', err);
+      setHosts((prev) => (prev.length > 0 ? prev : INITIAL_HOSTS));
     } finally {
       setLoading(false);
     }
