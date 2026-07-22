@@ -1,0 +1,6 @@
+{
+  "name": "GopherGuard CIS - Linux Security Agent & Compliance Engine",
+  "description": "Lightweight Go (Golang) security agent for Linux package collection and Level 1 CIS Benchmark auditing with full-stack management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
